@@ -10,6 +10,8 @@ import '../../../../core/widgets/app_network_image.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/fade_slide_in.dart';
 import '../../../../core/widgets/storefront_decor.dart';
+import '../../../moderation/domain/moderation.dart';
+import '../../../moderation/presentation/moderation_actions.dart';
 import '../../data/catalog_providers.dart';
 import '../../domain/gift.dart';
 import '../../domain/shop.dart';
@@ -147,11 +149,36 @@ class ShopScreen extends ConsumerWidget {
                       context.canPop() ? context.pop() : context.go('/'),
                 ),
               ),
+              Positioned(
+                right: 12,
+                top: top + 8,
+                child: _CircleButton(
+                  key: const Key('shop-more'),
+                  icon: Icons.more_horiz_rounded,
+                  tooltip: 'Report or block',
+                  onTap: () => _reportOrBlock(context, shop.id, shop.name),
+                ),
+              ),
             ],
           );
         },
       ),
     );
+  }
+
+  /// Report the shop or block it. A blocked shop's page closes, since its
+  /// gifts and reels are hidden from then on.
+  Future<void> _reportOrBlock(
+    BuildContext context,
+    String id,
+    String name,
+  ) async {
+    final result = await showContentActions(
+      context,
+      ContentRef.shop(id, authorName: name),
+    );
+    if (result?.didBlock != true || !context.mounted) return;
+    context.canPop() ? context.pop() : context.go('/');
   }
 }
 
@@ -201,6 +228,7 @@ class _CoverPhoto extends StatelessWidget {
 /// A white round button, like the gift page's.
 class _CircleButton extends StatelessWidget {
   const _CircleButton({
+    super.key,
     required this.icon,
     required this.tooltip,
     required this.onTap,

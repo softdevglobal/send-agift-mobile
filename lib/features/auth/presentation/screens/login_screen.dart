@@ -11,6 +11,7 @@ import '../widgets/auth_scaffold.dart';
 import '../widgets/box_toggle.dart';
 import '../widgets/code_sign_in_panel.dart';
 import '../widgets/social_sign_in_buttons.dart';
+import '../widgets/terms_assent.dart';
 
 /// Customer sign-in. Reached only when the customer chooses to. From
 /// checkout, order history, or the account tab.
@@ -172,6 +173,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ),
             ],
+            const SizedBox(height: 14),
+            const TermsAssent(lead: 'By signing in'),
           ],
         ),
       ),

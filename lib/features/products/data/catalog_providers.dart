@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/providers.dart';
 import '../../delivery/data/delivery_providers.dart';
+import '../../moderation/data/moderation_providers.dart';
 import '../domain/gift.dart';
 import '../domain/shop.dart';
 import 'catalog_repository.dart';
@@ -14,6 +15,22 @@ final catalogRepositoryProvider = Provider<CatalogRepository>((ref) {
 final catalogProvider = FutureProvider<List<Gift>>((ref) {
   return ref.watch(catalogRepositoryProvider).loadCatalog();
 });
+
+/// The catalog as the shelves show it: without shops the customer blocked.
+final shelfProvider = Provider<AsyncValue<List<Gift>>>((ref) {
+  final blocked = ref.watch(blockedShopIdsProvider);
+  final catalog = ref.watch(catalogProvider);
+  if (blocked.isEmpty) return catalog;
+  return catalog.whenData((gifts) => withoutBlockedShops(gifts, blocked));
+});
+
+/// Drops gifts sold by any of [blockedShopIds].
+List<Gift> withoutBlockedShops(List<Gift> gifts, Set<String> blockedShopIds) {
+  if (blockedShopIds.isEmpty) return gifts;
+  return gifts
+      .where((gift) => !blockedShopIds.contains(gift.shopId))
+      .toList(growable: false);
+}
 
 /// Looks a gift up for a detail screen. The loaded catalog answers this in the
 /// normal case; a product reached from a reel may not be on it, so the
@@ -45,10 +62,12 @@ final filteredGiftsProvider = Provider<AsyncValue<List<Gift>>>((ref) {
   };
   final query = ref.watch(exploreQueryProvider);
   final category = ref.watch(exploreCategoryProvider);
+  final blocked = ref.watch(blockedShopIdsProvider);
 
   return catalog.whenData((gifts) {
     return gifts
         .where((gift) {
+          if (blocked.contains(gift.shopId)) return false;
           final matchesCategory =
               category == 'all' || gift.inCategory(category);
           return matchesCategory && gift.matchesQuery(query);

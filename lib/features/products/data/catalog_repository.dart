@@ -24,6 +24,13 @@ class CatalogRepository {
       _cachedAt != null &&
       DateTime.now().difference(_cachedAt!) < _cacheTtl;
 
+  /// Forgets the cached shelf, so the next load asks the API again. Used
+  /// after the customer blocks a shop, which the API then leaves out.
+  void clearCache() {
+    _cache = null;
+    _cachedAt = null;
+  }
+
   /// Loads the marketplace catalog: only real, published gifts. When the
   /// backend cannot be reached this throws, and the screens say so with a
   /// pull to retry instead of showing made-up products.

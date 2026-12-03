@@ -13,6 +13,8 @@ import '../../../../core/widgets/storefront_decor.dart';
 import '../../../../core/widgets/quantity_stepper.dart';
 import '../../../auth/data/auth_controller.dart';
 import '../../../cart/data/cart_controller.dart';
+import '../../../moderation/domain/moderation.dart';
+import '../../../moderation/presentation/moderation_actions.dart';
 import '../../../reviews/presentation/screens/product_reviews_screen.dart';
 import '../../../reviews/presentation/widgets/product_reviews_section.dart';
 import '../../data/catalog_providers.dart';
@@ -88,6 +90,18 @@ class _ContentState extends State<_Content> {
   Gift get gift => widget.gift;
   String? get heroTag => widget.heroTag;
 
+  /// Report the gift or block the shop that sells it. Once the shop is
+  /// blocked this page closes, since its gifts are hidden.
+  Future<void> _reportOrBlock(BuildContext context) async {
+    final result = await showContentActions(
+      context,
+      ContentRef.product(gift.id, authorName: gift.shopName),
+    );
+    if (result?.didBlock == true && context.mounted && context.canPop()) {
+      context.pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final discount = gift.discountPercent;
@@ -105,6 +119,15 @@ class _ContentState extends State<_Content> {
             onTap: () => context.pop(),
           ),
           actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: _CircleAction(
+                key: const Key('gift-more'),
+                icon: Icons.more_horiz_rounded,
+                tooltip: 'Report or block',
+                onTap: () => _reportOrBlock(context),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: Center(
@@ -560,14 +583,20 @@ class _Tag extends StatelessWidget {
 }
 
 class _CircleAction extends StatelessWidget {
-  const _CircleAction({required this.icon, required this.onTap});
+  const _CircleAction({
+    super.key,
+    required this.icon,
+    required this.onTap,
+    this.tooltip,
+  });
 
   final IconData icon;
   final VoidCallback onTap;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    final button = Center(
       child: GestureDetector(
         onTap: onTap,
         child: Container(
@@ -581,6 +610,13 @@ class _CircleAction extends StatelessWidget {
           child: Icon(icon, size: 19, color: AppColors.foreground),
         ),
       ),
+    );
+    final label = tooltip;
+    if (label == null) return button;
+    return Semantics(
+      button: true,
+      label: label,
+      child: Tooltip(message: label, child: button),
     );
   }
 }

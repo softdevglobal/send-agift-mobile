@@ -263,6 +263,14 @@ class AccountScreen extends ConsumerWidget {
                     ),
                     if (auth.isSignedIn) ...[
                       _MenuItem(
+                        key: const Key('account-blocked'),
+                        icon: Icons.block_rounded,
+                        color: AppColors.primary,
+                        label: 'Blocked people',
+                        subtitle: 'People and shops you blocked',
+                        onTap: () => context.push(AppRoutes.blocked),
+                      ),
+                      _MenuItem(
                         icon: Icons.alternate_email_rounded,
                         color: AppColors.primary,
                         label: 'Change email',

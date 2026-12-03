@@ -49,7 +49,7 @@ class ReelFeedState {
 /// reels to give.
 class ReelFeedController extends StateNotifier<AsyncValue<ReelFeedState>> {
   ReelFeedController(this._repository, this._social)
-      : super(const AsyncValue.loading()) {
+    : super(const AsyncValue.loading()) {
     refresh();
   }
 
@@ -156,6 +156,22 @@ class ReelFeedController extends StateNotifier<AsyncValue<ReelFeedState>> {
     );
   }
 
+  /// Takes reels off the feed at once, such as every reel from a shop the
+  /// customer just blocked.
+  void removeWhere(bool Function(Reel reel) test) {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncValue.data(
+      current.copyWith(
+        reels: [
+          for (final reel in current.reels)
+            if (!test(reel)) reel,
+        ],
+        cursor: current.cursor,
+      ),
+    );
+  }
+
   /// Fills in the heart for a reel now on screen. Only call it for a signed-in
   /// customer. For anyone else the answer is always "not liked".
   Future<void> syncLikes(String reelId) async {
@@ -211,8 +227,9 @@ class ReelFeedController extends StateNotifier<AsyncValue<ReelFeedState>> {
 
     try {
       final social = _social();
-      final result =
-          like ? await social.like(reelId) : await social.unlike(reelId);
+      final result = like
+          ? await social.like(reelId)
+          : await social.unlike(reelId);
       patchReel(
         reelId,
         (current) => current.copyWith(
@@ -247,10 +264,9 @@ class ReelFeedController extends StateNotifier<AsyncValue<ReelFeedState>> {
     final current = state.valueOrNull;
     if (current == null || !current.hasMore || current.loadingMore) return;
 
-    state = AsyncValue.data(current.copyWith(
-      cursor: current.cursor,
-      loadingMore: true,
-    ));
+    state = AsyncValue.data(
+      current.copyWith(cursor: current.cursor, loadingMore: true),
+    );
 
     try {
       final page = await _repository.loadFeed(cursor: current.cursor);
@@ -266,18 +282,17 @@ class ReelFeedController extends StateNotifier<AsyncValue<ReelFeedState>> {
     } catch (_) {
       // Keep what is already on screen; the next scroll can try again.
       final latest = state.valueOrNull ?? current;
-      state = AsyncValue.data(latest.copyWith(
-        cursor: latest.cursor,
-        loadingMore: false,
-      ));
+      state = AsyncValue.data(
+        latest.copyWith(cursor: latest.cursor, loadingMore: false),
+      );
     }
   }
 }
 
 final reelFeedProvider =
     StateNotifierProvider<ReelFeedController, AsyncValue<ReelFeedState>>((ref) {
-  return ReelFeedController(
-    ref.watch(reelsRepositoryProvider),
-    () => ref.read(reelSocialRepositoryProvider),
-  );
-});
+      return ReelFeedController(
+        ref.watch(reelsRepositoryProvider),
+        () => ref.read(reelSocialRepositoryProvider),
+      );
+    });

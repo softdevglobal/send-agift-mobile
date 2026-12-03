@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../moderation/domain/moderation.dart';
+import '../../../moderation/presentation/moderation_actions.dart';
 import '../../data/reviews_repository.dart';
 import '../../domain/product_review.dart';
 import 'review_card.dart';
@@ -88,7 +90,20 @@ class ProductReviewsSection extends ConsumerWidget {
                   for (final review in page.items.take(previewCount))
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
-                      child: ReviewCard(review: review),
+                      child: ReviewCard(
+                        review: review,
+                        trailing: ContentActionsButton(
+                          target: ContentRef.review(
+                            review.id,
+                            authorName: review.authorName,
+                          ),
+                          onDone: (result) {
+                            if (result.didBlock) {
+                              ref.invalidate(productReviewsProvider(productId));
+                            }
+                          },
+                        ),
+                      ),
                     ),
                 ],
               ),

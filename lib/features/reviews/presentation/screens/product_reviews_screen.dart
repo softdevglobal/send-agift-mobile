@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../auth/data/auth_controller.dart';
+import '../../../moderation/domain/moderation.dart';
+import '../../../moderation/presentation/moderation_actions.dart';
 import '../../data/reviews_repository.dart';
 import '../../domain/product_review.dart';
 import '../widgets/review_card.dart';
@@ -83,6 +85,14 @@ class _ProductReviewsScreenState extends ConsumerState<ProductReviewsScreen> {
     }
   }
 
+  /// A blocked author's reviews leave the list at once; the API then leaves
+  /// them out when it is read again.
+  void _moderated(ProductReview review, ModerationResult result) {
+    if (!result.didBlock || !mounted) return;
+    setState(() => _reviews.removeWhere((item) => item.id == review.id));
+    _load();
+  }
+
   Future<void> _loadMore() async {
     if (_loadingMore || _exhausted || _cursor == null) return;
     setState(() => _loadingMore = true);
@@ -142,9 +152,7 @@ class _ProductReviewsScreenState extends ConsumerState<ProductReviewsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final signedIn = ref.watch(
-      authProvider.select((auth) => auth.isSignedIn),
-    );
+    final signedIn = ref.watch(authProvider.select((auth) => auth.isSignedIn));
 
     return Scaffold(
       appBar: AppBar(title: Text(widget.productName ?? 'Reviews')),
@@ -176,6 +184,13 @@ class _ProductReviewsScreenState extends ConsumerState<ProductReviewsScreen> {
                     return ReviewCard(
                       review: review,
                       onVote: signedIn ? (_) => _vote(review) : null,
+                      trailing: ContentActionsButton(
+                        target: ContentRef.review(
+                          review.id,
+                          authorName: review.authorName,
+                        ),
+                        onDone: (result) => _moderated(review, result),
+                      ),
                     );
                   },
                 ),

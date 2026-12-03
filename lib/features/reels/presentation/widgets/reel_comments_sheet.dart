@@ -11,6 +11,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/sheet_header.dart';
 import '../../../auth/data/auth_controller.dart';
+import '../../../moderation/domain/moderation.dart';
+import '../../../moderation/presentation/moderation_actions.dart';
 import '../../data/reel_social_repository.dart';
 import '../../data/reels_providers.dart';
 import '../../domain/reel.dart';
@@ -287,6 +289,16 @@ class _ReelCommentsSheetState extends ConsumerState<ReelCommentsSheet> {
     });
   }
 
+  /// A blocked author's comments leave the sheet at once; the API then
+  /// leaves them out of the first page too.
+  void _moderated(ReelComment comment, ModerationResult result) {
+    if (!result.didBlock || !mounted) return;
+    setState(() {
+      _items = _items.where((item) => item.id != comment.id).toList();
+    });
+    _loadFirstPage();
+  }
+
   void _startEdit(ReelComment comment) {
     setState(() {
       _editing = comment;
@@ -381,6 +393,7 @@ class _ReelCommentsSheetState extends ConsumerState<ReelCommentsSheet> {
                 own: signedIn && _ownIds.contains(comment.id),
                 onEdit: () => _startEdit(comment),
                 onDelete: () => _delete(comment),
+                onModerated: (result) => _moderated(comment, result),
               );
             },
           ),
@@ -579,12 +592,16 @@ class _CommentTile extends StatelessWidget {
     required this.own,
     required this.onEdit,
     required this.onDelete,
+    required this.onModerated,
   });
 
   final ReelComment comment;
   final bool own;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+
+  /// After someone else's comment was reported or its author blocked.
+  final ValueChanged<ModerationResult> onModerated;
 
   @override
   Widget build(BuildContext context) {
@@ -670,7 +687,14 @@ class _CommentTile extends StatelessWidget {
             ],
           )
         else
-          const SizedBox(width: 8),
+          ContentActionsButton(
+            target: ContentRef.reelComment(
+              comment.id,
+              authorName: comment.authorName,
+            ),
+            size: 18,
+            onDone: onModerated,
+          ),
       ],
     );
   }

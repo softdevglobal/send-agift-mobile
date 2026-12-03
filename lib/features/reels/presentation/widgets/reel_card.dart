@@ -9,6 +9,8 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/app_network_image.dart';
 import '../../../../core/widgets/pressable_scale.dart';
 import '../../../auth/data/auth_controller.dart';
+import '../../../moderation/domain/moderation.dart';
+import '../../../moderation/presentation/moderation_actions.dart';
 import '../../../saved/data/saved_controller.dart';
 import '../../data/reels_providers.dart';
 import '../../domain/reel.dart';
@@ -117,6 +119,13 @@ class _ReelCardState extends ConsumerState<ReelCard>
 
   void _openComments() => showReelComments(context, widget.reel.id);
 
+  /// Report the reel or block its shop. A block takes the shop's reels off
+  /// the feed, this one included.
+  void _openMore() => showContentActions(
+    context,
+    ContentRef.reel(widget.reel.id, authorName: widget.reel.shopName),
+  );
+
   void _promptSignIn(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -135,8 +144,8 @@ class _ReelCardState extends ConsumerState<ReelCard>
   Widget build(BuildContext context) {
     final reel = widget.reel;
     final product = reel.product;
-    final saved = product != null &&
-        ref.watch(savedGiftsProvider).contains(product.id);
+    final saved =
+        product != null && ref.watch(savedGiftsProvider).contains(product.id);
 
     return GestureDetector(
       onTap: _togglePlayback,
@@ -177,6 +186,7 @@ class _ReelCardState extends ConsumerState<ReelCard>
               commentCount: reel.commentCount,
               onLike: _toggleLike,
               onComments: _openComments,
+              onMore: _openMore,
               saved: saved,
               canSave: product != null,
               viewCount: reel.viewCount,
@@ -354,6 +364,7 @@ class _ActionRail extends StatelessWidget {
     required this.canSave,
     required this.viewCount,
     required this.onSave,
+    required this.onMore,
   });
 
   final bool liked;
@@ -365,6 +376,9 @@ class _ActionRail extends StatelessWidget {
   final bool canSave;
   final int viewCount;
   final VoidCallback? onSave;
+
+  /// Report or block.
+  final VoidCallback onMore;
 
   static const Color _likedRed = Color(0xFFFF3B5C);
 
@@ -392,7 +406,9 @@ class _ActionRail extends StatelessWidget {
         if (canSave && onSave != null) ...[
           const SizedBox(height: 18),
           _RailButton(
-            icon: saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+            icon: saved
+                ? Icons.bookmark_rounded
+                : Icons.bookmark_border_rounded,
             color: saved ? AppColors.teal : Colors.white,
             label: saved ? 'Saved' : 'Save',
             onTap: onSave!,
@@ -420,6 +436,15 @@ class _ActionRail extends StatelessWidget {
             ],
           ),
         ],
+        const SizedBox(height: 18),
+        _RailButton(
+          key: const Key('reel-more'),
+          icon: Icons.more_horiz_rounded,
+          color: Colors.white,
+          label: 'More',
+          semanticLabel: 'Report or block',
+          onTap: onMore,
+        ),
       ],
     );
   }
@@ -427,6 +452,7 @@ class _ActionRail extends StatelessWidget {
 
 class _RailButton extends StatelessWidget {
   const _RailButton({
+    super.key,
     required this.icon,
     required this.color,
     required this.label,

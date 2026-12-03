@@ -19,6 +19,7 @@ import '../../features/cart/presentation/screens/checkout_screen.dart';
 import '../../features/free_gift/presentation/screens/free_gift_screen.dart';
 import '../../features/games/presentation/game_definitions.dart';
 import '../../features/games/presentation/screens/competition_leaderboard_screen.dart';
+import '../../features/moderation/presentation/blocked_users_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/games/presentation/screens/competition_screen.dart';
 import '../../features/games/presentation/screens/chance_play_screen.dart';
@@ -89,6 +90,9 @@ class AppRoutes {
   static const myMembership = '/membership/mine';
 
   static const addresses = '/addresses';
+
+  /// People and shops the customer blocked.
+  static const blocked = '/blocked';
   static const editProfile = '/profile/edit';
   static const changePassword = '/profile/password';
   static const changeEmail = '/profile/email';
@@ -589,6 +593,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootNavigatorKey,
         pageBuilder: (context, state) =>
             _fadePage(state, const AddressesScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.blocked,
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) =>
+            _fadePage(state, const BlockedUsersScreen()),
       ),
       GoRoute(
         path: AppRoutes.recipients,

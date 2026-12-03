@@ -19,6 +19,7 @@ class ReviewCard extends StatelessWidget {
     this.onEdit,
     this.onDelete,
     this.header,
+    this.trailing,
   });
 
   final ProductReview review;
@@ -31,6 +32,9 @@ class ReviewCard extends StatelessWidget {
 
   /// Rendered above the review, e.g. which gift it is about.
   final Widget? header;
+
+  /// Sits at the end of the author row, e.g. the report / block button.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -95,6 +99,7 @@ class ReviewCard extends StatelessWidget {
                   ],
                 ),
               ),
+              ?trailing,
             ],
           ),
           if (title != null && title.isNotEmpty) ...[
@@ -177,9 +182,9 @@ class _Avatar extends StatelessWidget {
       ),
       child: Text(
         initial,
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-          color: AppColors.purple,
-        ),
+        style: Theme.of(
+          context,
+        ).textTheme.titleSmall?.copyWith(color: AppColors.purple),
       ),
     );
   }

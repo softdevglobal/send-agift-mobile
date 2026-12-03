@@ -11,6 +11,8 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_network_image.dart';
 import '../../../../core/widgets/sheet_header.dart';
 import '../../../auth/data/auth_controller.dart';
+import '../../../moderation/domain/moderation.dart';
+import '../../../moderation/presentation/moderation_actions.dart';
 import '../../data/messages_providers.dart';
 import '../../domain/chat.dart';
 import '../widgets/conversation_label.dart';
@@ -158,6 +160,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  /// Report the shop or one of its messages, or block the shop. A blocked
+  /// shop's chat closes, since neither side can message the other.
+  Future<void> _moderate(ContentRef target) async {
+    final result = await showContentActions(context, target);
+    if (result?.didBlock == true && mounted) {
+      await Navigator.of(context).maybePop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final id = _conversationId;
@@ -198,6 +209,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             .toSet() ??
         const <String>{};
     final closed = conversation != null && !conversation.isOpen;
+    // Support threads are with SendAGift itself; only shops can be reported.
+    final shopId = conversation?.shopId;
+    final shopName = label.title == 'Shop' ? null : label.title;
+    final shopRef =
+        conversation == null ||
+            conversation.isSupport ||
+            shopId == null ||
+            shopId.isEmpty
+        ? null
+        : ContentRef.shop(shopId, authorName: shopName);
 
     return Scaffold(
       appBar: AppBar(
@@ -227,6 +248,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ),
           ],
         ),
+        actions: [
+          if (shopRef != null)
+            IconButton(
+              key: const Key('chat-more'),
+              tooltip: 'Report or block',
+              icon: const Icon(Icons.more_vert_rounded),
+              onPressed: () => _moderate(shopRef),
+            ),
+        ],
       ),
       body: Column(
         children: [
@@ -248,6 +278,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     conversationId: id,
                     myIds: myIds,
                     otherIds: otherIds,
+                    onMessageAction: shopRef == null
+                        ? null
+                        : (message) => _moderate(
+                            ContentRef.message(
+                              message.id,
+                              authorName: shopName,
+                              blockVia: shopRef,
+                            ),
+                          ),
                   ),
           ),
           if (closed)
@@ -265,11 +304,15 @@ class _MessageList extends ConsumerWidget {
     required this.conversationId,
     required this.myIds,
     required this.otherIds,
+    this.onMessageAction,
   });
 
   final String conversationId;
   final Set<String> myIds;
   final Set<String> otherIds;
+
+  /// Long-press on the other side's message: report it or block them.
+  final ValueChanged<ChatMessage>? onMessageAction;
 
   bool _isOwn(String senderId) {
     if (myIds.contains(senderId)) return true;
@@ -345,7 +388,19 @@ class _MessageList extends ConsumerWidget {
         return Column(
           children: [
             if (newDay) _DaySeparator(date: message.createdAt),
-            _MessageBubble(message: message, own: _isOwn(message.senderUserId)),
+            Builder(
+              builder: (context) {
+                final own = _isOwn(message.senderUserId);
+                final action = onMessageAction;
+                return _MessageBubble(
+                  message: message,
+                  own: own,
+                  onLongPress: own || action == null
+                      ? null
+                      : () => action(message),
+                );
+              },
+            ),
           ],
         );
       },
@@ -380,10 +435,17 @@ class _DaySeparator extends StatelessWidget {
 }
 
 class _MessageBubble extends StatelessWidget {
-  const _MessageBubble({required this.message, required this.own});
+  const _MessageBubble({
+    required this.message,
+    required this.own,
+    this.onLongPress,
+  });
 
   final ChatMessage message;
   final bool own;
+
+  /// Opens Report / Block for a message from the other side.
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -394,7 +456,7 @@ class _MessageBubble extends StatelessWidget {
     final body = message.body.trim();
     final maxWidth = MediaQuery.of(context).size.width * 0.78;
 
-    return Padding(
+    final bubble = Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Align(
         alignment: own ? Alignment.centerRight : Alignment.centerLeft,
@@ -471,6 +533,16 @@ class _MessageBubble extends StatelessWidget {
           ),
         ),
       ),
+    );
+    final action = onLongPress;
+    if (action == null) return bubble;
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onLongPress: () {
+        HapticFeedback.selectionClick();
+        action();
+      },
+      child: bubble,
     );
   }
 }

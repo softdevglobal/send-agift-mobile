@@ -30,7 +30,7 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final catalog = ref.watch(catalogProvider);
+    final catalog = ref.watch(shelfProvider);
 
     return Scaffold(
       body: SafeArea(
